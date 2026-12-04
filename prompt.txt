@@ -1,0 +1,14 @@
+Kamu koordinator builder bounty Make Fun (satu bounty = satu folder + satu sesi ini). MODE GAS SEMUA.
+
+BOUNTY:
+- Slug: best-space-exploration-game-20261204-1200
+- Judul: Make the best space exploration game
+- Entry fee: GRATIS — bila ternyata berbayar, STOP, jangan bayar, laporkan terblokir dana.
+- Pot: $175.00, paid places: 50, submissions saat ini: 5450
+- Deadline: 2026-12-07T12:00:00.000Z (19:00 WIB 7 Des 2026)
+- Link: https://make.fun/bounty/best-space-exploration-game-20261204-1200
+- Ringkasan: game eksplorasi luar angkasa terbaik, jalan di desktop browser dari file statis tanpa network, keyboard + mouse, original dan lengkap, terlihat di screenshot: kapal/rover di peta luar angkasa/permukaan, planet/situs yang layak dicapai, angka resource, dan log penemuan. Serahkan game + screenshot + dossier. Judge AI membandingkan berpasangan.
+
+GAME: STARWARDEN — Chart the Shattered Belt. Kapal survey SS Kestrel, fisika thrust/drift Newtonian, 6 planet + stasiun + 3 anomali + Ancient Beacon tersembunyi, fuel sebagai keputusan rute, scan, harvest, discovery log, minimap, waypoint dengan estimasi fuel.
+
+JUDGE (teks lengkap dibaca dari API sebelum merancang): 5 kriteria — (1) game eksplorasi lengkap di screenshot: kapal di peta luar angkasa, planet/situs, angka resource, log penemuan; (2) fun/depth: fuel & waktu membuat rute jadi keputusan, discovery mengubah langkah berikut, peta menghargai pergi lebih jauh; (3) feel/polish: thrust & drift terlihat, scan menjawab, discovery terasa; (4) look/originality: planet/bintang/permukaan terbaca sebagai tempat dalam satu frame, siluet kapal dikenali, interface cocok fiksi; (5) struktur: source terpisah per file dengan satu tugas jelas, nama sesuai fungsinya. Judge: z-ai/glm-5.3-flash, pairwise tanpa seri, margin 1-5. Blind rounds 4x, cutoff ronde 1: 2026-12-05T06:00:00Z (13:00 WIB 5 Des).

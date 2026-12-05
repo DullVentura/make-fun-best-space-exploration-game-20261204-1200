@@ -74,7 +74,7 @@
     {
       "name": "final score positive",
       "pass": true,
-      "detail": "score 2162"
+      "detail": "score 2108"
     },
     {
       "name": "no NaN in state",
@@ -88,24 +88,24 @@
     }
   ],
   "metrics": {
-    "score": 2162,
-    "credits": 1626,
+    "score": 2108,
+    "credits": 1698,
     "phase": "complete",
     "planetsCharted": 6,
     "fragments": 3,
     "discoveries": 12,
     "harvests": 6,
     "scans": 3,
-    "distanceFlown": 10465,
-    "fuelLeft": 68,
-    "hullLeft": 88,
+    "distanceFlown": 9340,
+    "fuelLeft": 5,
+    "hullLeft": 76,
     "sols": 2,
-    "collisions": 5,
+    "collisions": 4,
     "cargo": {
-      "he3": 23,
+      "he3": 30,
       "titanium": 11,
       "xeno": 20,
-      "data": 10
+      "data": 15
     }
   }
 }

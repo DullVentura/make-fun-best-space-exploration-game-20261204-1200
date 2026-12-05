@@ -43,6 +43,9 @@ const FRAGMENTS = [
 export function buildWorld(rng) {
   const planets = PLANETS.map((p) => ({
     ...p, charges: 3, charted: false, found: true,
+    // Far Rim: worlds far from Waystation K-7 pay 1.5x yield — the map
+    // rewards going further, and the tag shows on the planet itself.
+    farRim: Math.hypot(p.x - 300, p.y - 900) > 1300,
     spots: Array.from({ length: 26 }, () => ({
       a: range(rng, 0, Math.PI * 2), d: range(rng, 0.1, 0.9),
       r: range(rng, 1.5, 4.5), shade: rng(),

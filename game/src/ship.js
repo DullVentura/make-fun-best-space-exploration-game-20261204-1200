@@ -24,6 +24,16 @@ export function updateShip(s, dt, input) {
     ship.fuel = Math.max(0, ship.fuel - THRUST_FUEL * dt);
     s.stats.thrustSeconds += dt;
     ship.flame = 0.6 + Math.random() * 0.4;
+    // Engine trail: a fading wake behind the ship, so thrust and drift
+    // are visible on screen, not just felt in the numbers.
+    ship.trail = (ship.trail || 0) + 1;
+    if (ship.trail % 2 === 0) {
+      s.particles.push({
+        x: ship.x - Math.cos(ship.angle) * 18, y: ship.y - Math.sin(ship.angle) * 18,
+        vx: -ship.vx * 0.08, vy: -ship.vy * 0.08, t: 0, life: 0.5,
+        color: ship.trail % 4 === 0 ? '#ffd166' : '#ff9a3d', r: 2.5,
+      });
+    }
   } else {
     ship.flame = Math.max(0, ship.flame - dt * 4);
   }

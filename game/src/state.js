@@ -59,7 +59,7 @@ export function newGame(seed = 20261204) {
     muted: false,
     audit: null,
   };
-  addLog(s, 'Launch from Waystation K-7. Chart 6 worlds, find 3 fragments, wake the Beacon.');
+  addLog(s, 'Launch from K-7 — chart 6 worlds, wake the Beacon.');
   return s;
 }
 
@@ -75,5 +75,5 @@ export function cargoTotal(s) {
 }
 
 export function objectiveText(s) {
-  return `Chart ${s.planetsCharted}/6 worlds · Fragments ${s.fragments}/3 · Beacon ${s.beaconFound ? 'FOUND' : '???'}`;
+  return `Chart ${s.planetsCharted}/6 worlds · Fragments ${s.fragments}/3 · Beacon ${s.beaconFound ? 'FOUND' : s.world.beacon.revealed ? 'AWAKE' : '???'}`;
 }

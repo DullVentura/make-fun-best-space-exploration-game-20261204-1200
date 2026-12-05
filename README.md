@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/best-space-exploration-game-20261204-1200/DullVentura/make-fun-best-space-exploration-game-20261204-1200/rank.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
 [![reward](https://make.fun/badge/best-space-exploration-game-20261204-1200/DullVentura/make-fun-best-space-exploration-game-20261204-1200/reward.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
 
-Pilot the survey ship **SS Kestrel** across the Shattered Belt: chart six worlds, recover three lost beacon fragments, and wake the Ancient Beacon at the far rim — before your fuel runs out. Fuel is the only thing between you and the dark: every burn, every scan, every detour is a decision. Thrust with drift you can feel, scan to reveal anomalies, harvest planets for Helium-3, Titanium, Xenocrystal and Data Cores, and watch the discovery log fill up sol by sol.
+Pilot the survey ship **SS Kestrel** across the Shattered Belt: chart six worlds, recover three lost beacon fragments, and wake the Ancient Beacon at the far rim — before your fuel runs out. Fuel is the only thing between you and the dark: every burn, every scan, every detour is a decision. Thrust with drift you can feel (and a visible engine trail), scan to reveal anomalies, harvest planets for Helium-3, Titanium, Xenocrystal and Data Cores, and watch the discovery log fill up sol by sol. Worlds on the Far Rim pay ×1.5 — going further is worth more — and every frame names your next objective, with an edge arrow when it lies off screen.
 
 ## Run it
 

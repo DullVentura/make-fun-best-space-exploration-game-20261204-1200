@@ -36,7 +36,7 @@ export function startHarvest(s) {
       s.credits -= 20;
       s.ship.fuel = 100;
       s.ship.hull = 100;
-      addLog(s, 'Waystation K-7: tanks full, hull patched. (−20 cr)');
+      addLog(s, 'Waystation K-7: tanks full, hull patched · −20 cr');
       s.floaters.push({ x: s.ship.x, y: s.ship.y - 30, text: 'REFUELLED', t: 0, color: '#7ef0c1' });
     } else {
       addLog(s, 'Waystation K-7: 20 cr for fuel + repairs — you are short. Harvest first!');
@@ -67,7 +67,8 @@ export function updateHarvest(s, dt) {
     if (dock.type === 'planet') {
       const p = dock.obj;
       p.charges--;
-      const n = p.yield;
+      // Far Rim worlds pay 1.5x: going further is worth more.
+      const n = p.farRim ? Math.round(p.yield * 1.5) : p.yield;
       s.cargo[p.resource] += n;
       const cr = n * RESOURCE_VALUE[p.resource];
       s.credits += cr;
@@ -77,16 +78,16 @@ export function updateHarvest(s, dt) {
         s.planetsCharted++;
         s.discoveries++;
         s.credits += 40;
-        addLog(s, `${p.name} charted — ${p.kind} (${s.planetsCharted}/6). ${p.blurb} +${n} ${RESOURCE_NAME[p.resource]} (+${cr + 40} cr)`);
+        addLog(s, `${p.name} charted (${s.planetsCharted}/6) +${n} ${RESOURCE_NAME[p.resource]}${p.farRim ? ' ×1.5' : ''} · +${cr + 40} cr`);
       } else {
-        addLog(s, `Harvested ${p.name}: +${n} ${RESOURCE_NAME[p.resource]} (+${cr} cr, ${p.charges} nodes left)`);
+        addLog(s, `Harvested ${p.name}: +${n} ${RESOURCE_NAME[p.resource]}${p.farRim ? ' ×1.5' : ''} · +${cr} cr`);
       }
-      s.floaters.push({ x: s.ship.x, y: s.ship.y - 30, text: `+${n} ${RESOURCE_NAME[p.resource]}`, t: 0, color: '#8fd8ff' });
+      s.floaters.push({ x: s.ship.x, y: s.ship.y - 30, text: `+${n} ${RESOURCE_NAME[p.resource]}${p.farRim ? ' ×1.5' : ''}`, t: 0, color: '#8fd8ff' });
       spawnSparkles(s, p.x, p.y, p.r);
     } else {
       s.discoveries++;
       s.credits += dock.obj.reward;
-      addLog(s, `Surveyed ${dock.obj.name} — ${dock.obj.blurb} (+${dock.obj.reward} cr)`);
+      addLog(s, `Surveyed ${dock.obj.name} · +${dock.obj.reward} cr`);
       s.floaters.push({ x: s.ship.x, y: s.ship.y - 30, text: `+${dock.obj.reward} cr`, t: 0, color: '#ffd166' });
     }
   }
@@ -115,7 +116,7 @@ export function updateRocks(s, dt) {
       ship.hull = Math.max(0, ship.hull - 6);
       ship.invuln = 1.0;
       s.stats.collisions++;
-      addLog(s, `Hull hit — asteroid strike! Hull ${Math.round(ship.hull)}%.`);
+      addLog(s, `Asteroid strike! Hull ${Math.round(ship.hull)}%.`);
       s.floaters.push({ x: ship.x, y: ship.y - 26, text: '−6 HULL', t: 0, color: '#ff7a6b' });
       if (ship.hull <= 0) { s.phase = 'over'; s.overReason = 'destroyed'; }
     }

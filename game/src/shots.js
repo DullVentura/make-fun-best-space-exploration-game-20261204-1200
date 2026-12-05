@@ -2,6 +2,10 @@
 // deterministic scene so every screenshot is a real render of the code.
 // ?shot=1..4&seed=1 — the driver loads one URL per shot and waits for
 // window.__shotReady.
+//
+// v2 staging: the ship flies in OPEN SPACE (never parked on a planet
+// disc), 3+ worlds in every frame, scan ring + waypoint + objective
+// banner all visible, log lines short enough to fit the panel whole.
 import { newGame, addLog } from './state.js';
 
 // Stage a mid-survey state: ship, cargo, log and charted flags filled in.
@@ -51,29 +55,31 @@ function stage(s, opts) {
 
 export function applyShot(s, shot) {
   if (shot === 1) {
-    // COVER — Sol 4, harvesting the ringed giant KARST: scan ring out,
-    // log full, cargo stocked, waypoint set to NYX.
+    // COVER — Sol 4, mid-flight between VEYR, HALCYON and KARST: the
+    // Kestrel in open space, engine lit, scan ring out, waypoint set to
+    // the Far Rim giant KARST. Three worlds + the objective banner.
     stage(s, {
-      time: 187, x: 1762, y: 1088, angle: 2.4, fuel: 71, thrusting: true, vx: -40, vy: 30,
+      time: 187, x: 1500, y: 800, angle: 0.79, fuel: 71, thrusting: true, vx: 120, vy: 85,
       cargo: { he3: 23, titanium: 11, xeno: 8, data: 4 }, credits: 412,
       charted: 3, fragments: 1, discoveries: 6,
       chartedPlanets: ['thessa', 'veyr', 'halcyon'], charges: { thessa: 1, veyr: 2, halcyon: 2 },
       anomalies: ['ark'], fragmentsRevealed: ['frag1'], fragmentsCollected: ['frag1'],
-      beaconRevealed: false, waypoint: { x: 2050, y: 420, label: 'NYX' },
-      scanActive: true, scanT: 0.7, harvestActive: true, harvestT: 0.55, harvestPlanet: 'karst',
+      beaconRevealed: false, waypoint: { x: 1850, y: 1150, label: 'KARST' },
+      scanActive: true, scanT: 0.7,
       log: [
-        [1, 'Launch from Waystation K-7. Chart 6 worlds, find 3 fragments, wake the Beacon.'],
-        [2, 'THESSA charted — Ice World (1/6). Cryo vents +9 Helium-3 (+94 cr)'],
-        [3, 'VEYR charted — Desert World (2/6). Dune fields +11 Titanium (+128 cr)'],
-        [3, 'Scan: DERELICT ARK found — A colony ship, cold for a century. (+80 cr)'],
-        [4, 'Fragment 1/3 recovered (+100 cr). 2 to go.'],
-        [4, 'HALCYON charted — Ocean World (3/6). Reef shards +8 Xenocrystal (+160 cr)'],
+        [1, 'Launch from K-7 — chart 6 worlds!'],
+        [2, 'THESSA charted (1/6) +9 He-3 · +94 cr'],
+        [3, 'VEYR charted (2/6) +11 Ti · +128 cr'],
+        [3, 'Scan: DERELICT ARK found · +80 cr'],
+        [4, 'Fragment 1/3 recovered · +100 cr'],
+        [4, 'HALCYON charted (3/6) +8 Xeno · +160 cr'],
       ],
     });
   } else if (shot === 2) {
-    // SCAN — Sol 2, pulse revealing the Monolith + a fragment near HALCYON.
+    // SCAN — Sol 2, pulse revealing the Monolith + a fragment near
+    // HALCYON: three worlds, the anomaly and the fragment in one frame.
     stage(s, {
-      time: 96, x: 1420, y: 700, angle: -1.2, fuel: 84, thrusting: false,
+      time: 96, x: 1250, y: 800, angle: -1.2, fuel: 84, thrusting: false,
       cargo: { he3: 9, titanium: 0, xeno: 0, data: 0 }, credits: 148,
       charted: 1, fragments: 0, discoveries: 3,
       chartedPlanets: ['thessa'], charges: { thessa: 2 },
@@ -81,16 +87,17 @@ export function applyShot(s, shot) {
       beaconRevealed: false, waypoint: { x: 1750, y: 800, label: 'SIGNAL MONOLITH' },
       scanActive: true, scanT: 0.9,
       log: [
-        [1, 'Launch from Waystation K-7. Chart 6 worlds, find 3 fragments, wake the Beacon.'],
-        [1, 'THESSA charted — Ice World (1/6). Cryo vents +9 Helium-3 (+94 cr)'],
-        [2, 'Scan: SIGNAL MONOLITH found — It hums in a language no survey has decoded. (+80 cr)'],
-        [2, 'Scan: beacon fragment ping near HALCYON — fly close to collect it.'],
+        [1, 'Launch from K-7 — chart 6 worlds!'],
+        [1, 'THESSA charted (1/6) +9 He-3 · +94 cr'],
+        [2, 'Scan: SIGNAL MONOLITH found · +80 cr'],
+        [2, 'Scan: fragment ping near HALCYON!'],
       ],
     });
   } else if (shot === 3) {
-    // BEACON — Sol 7, the Ancient Beacon awake at the far rim, hold full.
+    // BEACON — Sol 7, the Ancient Beacon awake at the far rim, hold
+    // full: KARST + EMBER + the Beacon glow in one frame.
     stage(s, {
-      time: 402, x: 2080, y: 1390, angle: -2.2, fuel: 46, thrusting: true, vx: 60, vy: 40,
+      time: 402, x: 2050, y: 1200, angle: 1.11, fuel: 46, thrusting: true, vx: 60, vy: 40,
       cargo: { he3: 31, titanium: 22, xeno: 19, data: 10 }, credits: 1187,
       charted: 6, fragments: 3, discoveries: 12,
       chartedPlanets: ['thessa', 'veyr', 'halcyon', 'karst', 'nyx', 'ember'],
@@ -99,17 +106,17 @@ export function applyShot(s, shot) {
       fragmentsRevealed: ['frag1', 'frag2', 'frag3'], fragmentsCollected: ['frag1', 'frag2', 'frag3'],
       beaconRevealed: true, waypoint: { x: 2200, y: 1500, label: 'ANCIENT BEACON' },
       log: [
-        [5, 'NYX charted — Dark World (5/6). Old ruins +10 Data Core (+160 cr)'],
-        [6, 'EMBER charted — Lava World (6/6). Magma veins +12 Xenocrystal (+220 cr)'],
-        [6, 'Fragment 3/3 recovered (+100 cr). 0 to go.'],
-        [7, 'All 3 fragments sing as one — the ANCIENT BEACON wakes at the far rim!'],
-        [7, 'Surveyed FROZEN COMET — A comet with a metal heart. (+80 cr)'],
+        [5, 'NYX charted (5/6) +15 Data · +220 cr'],
+        [6, 'EMBER charted (6/6) +12 Xeno · +220 cr'],
+        [6, 'Fragment 3/3 recovered · +100 cr'],
+        [7, 'ANCIENT BEACON wakes at the far rim!'],
+        [7, 'Surveyed FROZEN COMET · +80 cr'],
       ],
     });
   } else {
     // COMPLETE — the mission-complete screen with the final score.
     stage(s, {
-      time: 431, x: 2200, y: 1500, angle: -1.57, fuel: 38, thrusting: false,
+      time: 431, x: 2150, y: 1200, angle: -1.57, fuel: 38, thrusting: false,
       cargo: { he3: 31, titanium: 22, xeno: 19, data: 10 }, credits: 1437,
       charted: 6, fragments: 3, discoveries: 13,
       chartedPlanets: ['thessa', 'veyr', 'halcyon', 'karst', 'nyx', 'ember'],
@@ -117,10 +124,10 @@ export function applyShot(s, shot) {
       fragmentsRevealed: ['frag1', 'frag2', 'frag3'], fragmentsCollected: ['frag1', 'frag2', 'frag3'],
       beaconRevealed: true, beaconFound: true,
       log: [
-        [6, 'EMBER charted — Lava World (6/6). Magma veins +12 Xenocrystal (+220 cr)'],
-        [7, 'All 3 fragments sing as one — the ANCIENT BEACON wakes at the far rim!'],
-        [7, 'ANCIENT BEACON reached — first light in a thousand years. (+250 cr)'],
-        [7, 'Survey complete — bonus +476 cr for fuel discipline.'],
+        [6, 'EMBER charted (6/6) +12 Xeno · +220 cr'],
+        [7, 'ANCIENT BEACON wakes at the far rim!'],
+        [7, 'BEACON reached · first light! +250 cr'],
+        [7, 'Survey complete! Fuel bonus +476 cr.'],
       ],
     });
     s.phase = 'complete';

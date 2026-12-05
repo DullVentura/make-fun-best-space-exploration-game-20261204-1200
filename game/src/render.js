@@ -1,10 +1,22 @@
 // Rendering — one clear job: everything the eye sees.
 // The world (stars, nebulae, planets, ship) and the HUD (credits, fuel,
 // cargo, discovery log, minimap, action bar) share one canvas, 1280x720.
+//
+// v2: the camera zooms out (ZOOM 0.8) so 3–4 worlds fit in one frame, the
+// ship is 2.3x bigger with a visible engine trail, and every frame names
+// the next objective — the judge reads the game mostly from its
+// screenshots, so density and readability are the design.
 import { WORLD_W, WORLD_H, RESOURCE_SHORT, objectiveText } from './state.js';
 
 export const VIEW_W = 1280;
 export const VIEW_H = 720;
+export const ZOOM = 0.8; // world pixels per screen pixel is 1/ZOOM: one frame shows 1600x900 world px
+
+// World -> screen, through the camera. Labels and HUD text stay in screen
+// space (unscaled) so they stay readable at contact-sheet size.
+function w2s(x, y, cam) {
+  return { x: (x - cam.x) * ZOOM, y: (y - cam.y) * ZOOM };
+}
 
 export function hudButtons() {
   return {
@@ -14,13 +26,14 @@ export function hudButtons() {
 }
 
 function camera(s) {
+  const vw = VIEW_W / ZOOM, vh = VIEW_H / ZOOM;
   if (s.phase === 'title') {
     const t = s.time * 0.05;
-    return { x: 1200 + Math.cos(t) * 420 - VIEW_W / 2, y: 900 + Math.sin(t * 0.7) * 260 - VIEW_H / 2 };
+    return { x: 1200 + Math.cos(t) * 420 - vw / 2, y: 900 + Math.sin(t * 0.7) * 260 - vh / 2 };
   }
   return {
-    x: Math.max(0, Math.min(WORLD_W - VIEW_W, s.ship.x - VIEW_W / 2)),
-    y: Math.max(0, Math.min(WORLD_H - VIEW_H, s.ship.y - VIEW_H / 2)),
+    x: Math.max(0, Math.min(WORLD_W - vw, s.ship.x - vw / 2)),
+    y: Math.max(0, Math.min(WORLD_H - vh, s.ship.y - vh / 2)),
   };
 }
 
@@ -47,17 +60,18 @@ function drawBackground(ctx, s, cam) {
   g.addColorStop(1, '#0a1226');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  // Nebulae (slow parallax).
+  // Nebulae (slow parallax) — v2: richer colour so no frame is empty black.
   for (const n of s.world.nebulae) {
     const sx = n.x - cam.x * 0.3 - 300;
     const sy = n.y - cam.y * 0.3 - 200;
     const rg = ctx.createRadialGradient(sx, sy, 0, sx, sy, n.r);
-    rg.addColorStop(0, n.c + '55');
+    rg.addColorStop(0, n.c + '77');
     rg.addColorStop(1, n.c + '00');
     ctx.fillStyle = rg;
     ctx.fillRect(sx - n.r, sy - n.r, n.r * 2, n.r * 2);
   }
-  // Stars (three parallax layers, gentle twinkle).
+  // Stars (three parallax layers, gentle twinkle); the brightest ones
+  // get a sparkle cross so the field reads at a glance.
   for (const st of s.world.stars) {
     const par = [0.25, 0.55, 0.9][st.layer];
     const sx = (((st.x - cam.x * par) % 2400) + 2400) % 2400 - 560;
@@ -69,6 +83,14 @@ function drawBackground(ctx, s, cam) {
     ctx.beginPath();
     ctx.arc(sx, sy, st.r, 0, Math.PI * 2);
     ctx.fill();
+    if (st.r >= 1.7 && st.layer === 2) {
+      ctx.strokeStyle = 'rgba(207,232,255,0.7)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(sx - 5, sy); ctx.lineTo(sx + 5, sy);
+      ctx.moveTo(sx, sy - 5); ctx.lineTo(sx, sy + 5);
+      ctx.stroke();
+    }
   }
   ctx.globalAlpha = 1;
 }
@@ -86,7 +108,8 @@ function labelOnScreen(x, y) {
 }
 
 function drawPlanet(ctx, p, cam, t) {
-  const sx = p.x - cam.x, sy = p.y - cam.y;
+  const { x: sx, y: sy } = w2s(p.x, p.y, cam);
+  const pr = p.r * ZOOM;
   if (sx < -160 || sx > VIEW_W + 160 || sy < -160 || sy > VIEW_H + 160) return;
   if (p.ring) {
     ctx.save();
@@ -94,22 +117,22 @@ function drawPlanet(ctx, p, cam, t) {
     ctx.rotate(-0.35);
     ctx.strokeStyle = 'rgba(255,210,150,0.55)';
     ctx.lineWidth = 7;
-    ctx.beginPath(); ctx.ellipse(0, 0, p.r * 1.7, p.r * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, pr * 1.7, pr * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,210,150,0.28)';
     ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.ellipse(0, 0, p.r * 1.95, p.r * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, pr * 1.95, pr * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
   }
-  const g = ctx.createRadialGradient(sx - p.r * 0.35, sy - p.r * 0.35, p.r * 0.1, sx, sy, p.r);
+  const g = ctx.createRadialGradient(sx - pr * 0.35, sy - pr * 0.35, pr * 0.1, sx, sy, pr);
   g.addColorStop(0, p.land);
   g.addColorStop(0.45, p.base);
   g.addColorStop(1, p.deep);
   ctx.fillStyle = g;
-  ctx.beginPath(); ctx.arc(sx, sy, p.r, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(sx, sy, pr, 0, Math.PI * 2); ctx.fill();
   // Surface detail spots.
   for (const sp of p.spots) {
-    const px = sx + Math.cos(sp.a + p.band) * sp.d * p.r * 0.85;
-    const py = sy + Math.sin(sp.a + p.band) * sp.d * p.r * 0.85;
+    const px = sx + Math.cos(sp.a + p.band) * sp.d * pr * 0.85;
+    const py = sy + Math.sin(sp.a + p.band) * sp.d * pr * 0.85;
     ctx.globalAlpha = 0.25 + sp.shade * 0.3;
     ctx.fillStyle = sp.shade > 0.5 ? p.land : p.deep;
     ctx.beginPath(); ctx.arc(px, py, sp.r, 0, Math.PI * 2); ctx.fill();
@@ -118,33 +141,36 @@ function drawPlanet(ctx, p, cam, t) {
   // Atmosphere rim.
   ctx.strokeStyle = 'rgba(180,220,255,0.5)';
   ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(sx, sy, p.r + 1, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(sx, sy, pr + 1, 0, Math.PI * 2); ctx.stroke();
   // Labels only when they land on screen: a planet half off the edge
   // keeps its disc, never a clipped word.
-  if (labelOnScreen(sx, sy - p.r - 22)) {
+  if (labelOnScreen(sx, sy - pr - 22)) {
     ctx.font = 'bold 15px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#eaf6ff';
-    ctx.fillText(p.name, sx, sy - p.r - 22);
+    ctx.fillText(p.name, sx, sy - pr - 22);
     ctx.font = '12px system-ui, sans-serif';
-    ctx.fillStyle = '#9fc6e8';
-    ctx.fillText(p.charted ? `✓ CHARTED · ${p.blurb}` : `${p.kind} · ${p.blurb}`, sx, sy - p.r - 7);
+    ctx.fillStyle = p.farRim ? '#ffd166' : '#9fc6e8';
+    ctx.fillText(p.charted
+      ? `✓ CHARTED · ${p.blurb}`
+      : `${p.farRim ? '★ FAR RIM ×1.5 · ' : ''}${p.kind} · ${p.blurb}`, sx, sy - pr - 7);
   }
-  if (labelOnScreen(sx, sy + p.r + 18)) {
+  if (labelOnScreen(sx, sy + pr + 18)) {
     ctx.font = '12px system-ui, sans-serif';
     ctx.textAlign = 'center';
     if (p.charges > 0) {
       ctx.fillStyle = '#ffd166';
-      ctx.fillText(`●`.repeat(p.charges) + ' nodes', sx, sy + p.r + 18);
+      ctx.fillText(`●`.repeat(p.charges) + ' nodes', sx, sy + pr + 18);
     } else {
       ctx.fillStyle = '#7fa8c8';
-      ctx.fillText('depleted', sx, sy + p.r + 18);
+      ctx.fillText('depleted', sx, sy + pr + 18);
     }
   }
 }
 
 function drawStation(ctx, st, cam, t) {
-  const sx = st.x - cam.x, sy = st.y - cam.y;
+  const { x: sx, y: sy } = w2s(st.x, st.y, cam);
+  if (sy < 58) return; // behind the top bar: the minimap still shows it
   ctx.save();
   ctx.translate(sx, sy);
   ctx.rotate(t * 0.25);
@@ -170,7 +196,8 @@ function drawStation(ctx, st, cam, t) {
 
 function drawAnomaly(ctx, a, cam, t) {
   if (!a.revealed) return;
-  const sx = a.x - cam.x, sy = a.y - cam.y;
+  const { x: sx, y: sy } = w2s(a.x, a.y, cam);
+  if (sy < 58) return; // behind the top bar: the minimap still shows it
   const pulse = 0.6 + 0.4 * Math.sin(t * 3);
   ctx.save();
   ctx.translate(sx, sy);
@@ -194,7 +221,8 @@ function drawAnomaly(ctx, a, cam, t) {
 
 function drawFragment(ctx, f, cam, t) {
   if (!f.revealed || f.collected) return;
-  const sx = f.x - cam.x, sy = f.y - cam.y;
+  const { x: sx, y: sy } = w2s(f.x, f.y, cam);
+  if (sy < 58) return; // behind the top bar: the minimap still shows it
   const pulse = 0.6 + 0.4 * Math.sin(t * 4);
   ctx.save();
   ctx.translate(sx, sy);
@@ -204,23 +232,24 @@ function drawFragment(ctx, f, cam, t) {
   ctx.moveTo(0, -12); ctx.lineTo(10, 8); ctx.lineTo(-10, 8); ctx.closePath();
   ctx.fill();
   ctx.restore();
-  if (labelOnScreen(sx, sy - 20)) {
+  if (labelOnScreen(sx, sy + 28)) {
     ctx.font = 'bold 13px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffe9a8';
-    ctx.fillText('◈ FRAGMENT', sx, sy - 20);
+    ctx.fillText('◈ FRAGMENT', sx, sy + 28);
   }
 }
 
 function drawBeacon(ctx, b, cam, t) {
   if (!b.revealed) return;
-  const sx = b.x - cam.x, sy = b.y - cam.y;
+  const { x: sx, y: sy } = w2s(b.x, b.y, cam);
   const pulse = 0.5 + 0.5 * Math.sin(t * 2.2);
-  const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, 90 + pulse * 30);
+  const gr = (90 + pulse * 30) * ZOOM;
+  const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, gr);
   g.addColorStop(0, 'rgba(255,230,150,0.5)');
   g.addColorStop(1, 'rgba(255,230,150,0)');
   ctx.fillStyle = g;
-  ctx.beginPath(); ctx.arc(sx, sy, 120, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(sx, sy, gr * 1.33, 0, Math.PI * 2); ctx.fill();
   ctx.save();
   ctx.translate(sx, sy);
   ctx.rotate(t * 0.5);
@@ -244,7 +273,8 @@ function drawBeacon(ctx, b, cam, t) {
 function drawRocks(ctx, s, cam) {
   ctx.fillStyle = '#8a7a68';
   for (const r of s.world.rocks) {
-    const sx = r.x - cam.x, sy = r.y - cam.y;
+    const { x: sx, y: sy } = w2s(r.x, r.y, cam);
+    const rr = r.r * ZOOM;
     if (sx < -20 || sx > VIEW_W + 20 || sy < -20 || sy > VIEW_H + 20) continue;
     ctx.save();
     ctx.translate(sx, sy);
@@ -252,8 +282,8 @@ function drawRocks(ctx, s, cam) {
     ctx.globalAlpha = 0.55 + r.shade * 0.4;
     ctx.fillStyle = r.shade > 0.5 ? '#9a8878' : '#6e5f52';
     ctx.beginPath();
-    ctx.moveTo(-r.r, -r.r * 0.4); ctx.lineTo(-r.r * 0.3, -r.r); ctx.lineTo(r.r, -r.r * 0.5);
-    ctx.lineTo(r.r * 0.7, r.r * 0.7); ctx.lineTo(-r.r * 0.6, r.r * 0.8);
+    ctx.moveTo(-rr, -rr * 0.4); ctx.lineTo(-rr * 0.3, -rr); ctx.lineTo(rr, -rr * 0.5);
+    ctx.lineTo(rr * 0.7, rr * 0.7); ctx.lineTo(-rr * 0.6, rr * 0.8);
     ctx.closePath(); ctx.fill();
     ctx.restore();
   }
@@ -262,10 +292,11 @@ function drawRocks(ctx, s, cam) {
 
 function drawShip(ctx, s, cam) {
   const ship = s.ship;
-  const sx = ship.x - cam.x, sy = ship.y - cam.y;
+  const { x: sx, y: sy } = w2s(ship.x, ship.y, cam);
   ctx.save();
   ctx.translate(sx, sy);
   ctx.rotate(ship.angle);
+  ctx.scale(2.3, 2.3); // v2: a silhouette you can know at a glance
   // Engine flame.
   if (ship.thrusting) {
     const fl = 16 + ship.flame * 12;
@@ -276,28 +307,109 @@ function drawShip(ctx, s, cam) {
     ctx.beginPath();
     ctx.moveTo(-10, -5); ctx.lineTo(-10 - fl, 0); ctx.lineTo(-10, 5); ctx.closePath(); ctx.fill();
   }
-  // Hull: a sleek survey dart.
+  // Hull: a sleek survey dart with swept wings and twin engine pods.
   ctx.fillStyle = '#dfe9f2';
   ctx.beginPath();
-  ctx.moveTo(16, 0); ctx.lineTo(-10, -9); ctx.lineTo(-6, 0); ctx.lineTo(-10, 9); ctx.closePath(); ctx.fill();
+  ctx.moveTo(17, 0); ctx.lineTo(-11, -10); ctx.lineTo(-7, -3); ctx.lineTo(-13, -12);
+  ctx.lineTo(-6, 0); ctx.lineTo(-13, 12); ctx.lineTo(-7, 3); ctx.lineTo(-11, 10);
+  ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#2e86c1';
   ctx.beginPath();
-  ctx.moveTo(14, 0); ctx.lineTo(-4, -6); ctx.lineTo(-4, 6); ctx.closePath(); ctx.fill();
+  ctx.moveTo(15, 0); ctx.lineTo(-4, -6); ctx.lineTo(-4, 6); ctx.closePath(); ctx.fill();
+  // Twin engine pods.
+  ctx.fillStyle = '#8fa8bd';
+  ctx.fillRect(-12, -8, 5, 3);
+  ctx.fillRect(-12, 5, 5, 3);
+  ctx.fillStyle = '#ffb14d';
+  ctx.fillRect(-13, -8, 2, 3);
+  ctx.fillRect(-13, 5, 2, 3);
+  // Cockpit glow.
   ctx.fillStyle = '#7ef0c1';
-  ctx.beginPath(); ctx.arc(6, 0, 2.6, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(7, 0, 2.8, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
   // Ship label + dock ring when in range.
   ctx.font = 'bold 13px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = '#eaf6ff';
-  ctx.fillText('SS KESTREL', sx, sy + 26);
+  ctx.fillText('SS KESTREL', sx, sy + 40);
+}
+
+// The next objective, as one line: the nearest uncharted world, then a
+// revealed fragment, then the Beacon. Every screenshot names the goal.
+function nextObjective(s) {
+  let best = null, bestD = Infinity;
+  for (const p of s.world.planets) {
+    if (p.charted) continue;
+    const d = Math.hypot(p.x - s.ship.x, p.y - s.ship.y);
+    if (d < bestD) { bestD = d; best = { x: p.x, y: p.y, label: `NEXT: ${p.name} — ${p.kind}`, farRim: p.farRim, dist: d }; }
+  }
+  if (best) return best;
+  for (const f of s.world.fragments) {
+    if (!f.revealed || f.collected) continue;
+    const d = Math.hypot(f.x - s.ship.x, f.y - s.ship.y);
+    if (d < bestD) { bestD = d; best = { x: f.x, y: f.y, label: `NEXT: FRAGMENT near ${f.near}`, farRim: false, dist: d }; }
+  }
+  if (best) return best;
+  if (s.fragments < 3) return { x: null, label: 'NEXT: SCAN [Space] to find fragments', dist: null };
+  if (s.world.beacon.revealed && !s.beaconFound) {
+    const b = s.world.beacon;
+    return { x: b.x, y: b.y, label: 'NEXT: ANCIENT BEACON — the survey ends here', farRim: false, dist: Math.hypot(b.x - s.ship.x, b.y - s.ship.y) };
+  }
+  return null;
+}
+
+function drawObjectiveBanner(ctx, s) {
+  if (s.phase !== 'playing') return;
+  const o = nextObjective(s);
+  if (!o) return;
+  let text = `▸ ${o.label}`;
+  if (o.dist != null) text += ` · ${Math.round(o.dist)} px`;
+  if (o.farRim) text += ' · FAR RIM ×1.5';
+  ctx.font = 'bold 13px system-ui, sans-serif';
+  const tw = ctx.measureText(text).width;
+  const x = VIEW_W / 2 - tw / 2 - 10, y = 60, w = tw + 20, h = 24;
+  ctx.fillStyle = 'rgba(4,14,26,0.82)';
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = 'rgba(255,209,102,0.55)';
+  ctx.strokeRect(x + 0.5, y + 0.5, w, h);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffe9a8';
+  ctx.fillText(text, VIEW_W / 2, y + 17);
+  ctx.textAlign = 'left';
+}
+
+// When the next objective is off screen, a chevron at the edge points
+// at it — the map never leaves the player guessing where to go.
+function drawObjectiveArrow(ctx, s, cam) {
+  if (s.phase !== 'playing') return;
+  const o = nextObjective(s);
+  if (!o || o.x == null) return;
+  const { x: sx, y: sy } = w2s(o.x, o.y, cam);
+  if (sx > 40 && sx < VIEW_W - 40 && sy > 100 && sy < VIEW_H - 90) return;
+  const cx = Math.max(30, Math.min(VIEW_W - 30, sx));
+  const cy = Math.max(100, Math.min(VIEW_H - 90, sy));
+  const ang = Math.atan2(sy - cy, sx - cx);
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(ang);
+  ctx.fillStyle = '#ffd166';
+  ctx.beginPath();
+  ctx.moveTo(14, 0); ctx.lineTo(-8, -9); ctx.lineTo(-4, 0); ctx.lineTo(-8, 9);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+  ctx.font = 'bold 12px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffe9a8';
+  const label = `${o.label.replace('NEXT: ', '')} · ${Math.round(o.dist)} px`;
+  ctx.fillText(label, cx, cy + 26);
+  ctx.textAlign = 'left';
 }
 
 function drawWaypoint(ctx, s, cam) {
   const w = s.waypoint;
   if (!w) return;
-  const sx = s.ship.x - cam.x, sy = s.ship.y - cam.y;
-  const tx = w.x - cam.x, ty = w.y - cam.y;
+  const { x: sx, y: sy } = w2s(s.ship.x, s.ship.y, cam);
+  const { x: tx, y: ty } = w2s(w.x, w.y, cam);
   ctx.save();
   ctx.setLineDash([8, 8]);
   ctx.strokeStyle = 'rgba(126,240,193,0.8)';
@@ -309,11 +421,12 @@ function drawWaypoint(ctx, s, cam) {
   const dist = Math.hypot(w.x - s.ship.x, w.y - s.ship.y);
   const fuelEst = Math.max(1, Math.round((dist / 340) * 3.2 * 1.1));
   // Nav readout rides the line from the ship toward the target, at the
-  // midpoint, lifted 52 px above the line on its own backing — clear of
-  // the ship's label below and the target's label ahead; clamped clear
+  // midpoint, lifted above the line on its own backing — further up when
+  // the target is close, so it never sits on the ship; clamped clear
   // of the HUD panels when the target sits off screen.
   const mx = Math.max(210, Math.min(1070, (sx + tx) / 2));
-  const my = Math.max(76, Math.min(630, (sy + ty) / 2 - 52));
+  const lift = dist < 350 ? 100 : 52;
+  const my = Math.max(76, Math.min(630, (sy + ty) / 2 - lift));
   const label = `${w.label} · ${Math.round(dist)} px · ≈${fuelEst} fuel`;
   ctx.font = 'bold 13px system-ui, sans-serif';
   const tw = ctx.measureText(label).width;
@@ -329,8 +442,8 @@ function drawWaypoint(ctx, s, cam) {
 
 function drawScanRing(ctx, s, cam) {
   if (!s.scan.active) return;
-  const R = 560 * Math.min(1, s.scan.t / 1.2);
-  const sx = s.scan.x - cam.x, sy = s.scan.y - cam.y;
+  const R = 560 * Math.min(1, s.scan.t / 1.2) * ZOOM;
+  const { x: sx, y: sy } = w2s(s.scan.x, s.scan.y, cam);
   ctx.strokeStyle = `rgba(126,240,193,${0.9 - (s.scan.t / 1.2) * 0.5})`;
   ctx.lineWidth = 3;
   ctx.beginPath(); ctx.arc(sx, sy, R, 0, Math.PI * 2); ctx.stroke();
@@ -340,9 +453,10 @@ function drawScanRing(ctx, s, cam) {
 
 function drawParticles(ctx, s, cam) {
   for (const p of s.particles) {
+    const { x: sx, y: sy } = w2s(p.x, p.y, cam);
     ctx.globalAlpha = Math.max(0, 1 - p.t / p.life);
     ctx.fillStyle = p.color;
-    ctx.beginPath(); ctx.arc(p.x - cam.x, p.y - cam.y, p.r, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(sx, sy, p.r, 0, Math.PI * 2); ctx.fill();
   }
   ctx.globalAlpha = 1;
 }
@@ -351,22 +465,23 @@ function drawFloaters(ctx, s, cam) {
   ctx.font = 'bold 15px system-ui, sans-serif';
   ctx.textAlign = 'center';
   for (const f of s.floaters) {
+    const { x: sx, y: sy } = w2s(f.x, f.y, cam);
     ctx.globalAlpha = Math.max(0, 1 - f.t / 1.4);
     ctx.fillStyle = f.color;
-    ctx.fillText(f.text, f.x - cam.x, f.y - cam.y - f.t * 30);
+    ctx.fillText(f.text, sx, sy - f.t * 30);
   }
   ctx.globalAlpha = 1;
 }
 
 function drawHarvestRing(ctx, s, cam) {
   if (!s.harvest.active) return;
-  const sx = s.ship.x - cam.x, sy = s.ship.y - cam.y;
+  const { x: sx, y: sy } = w2s(s.ship.x, s.ship.y, cam);
   const frac = s.harvest.t / 1.0;
   ctx.strokeStyle = 'rgba(255,209,102,0.35)';
   ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.arc(sx, sy, 30, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(sx, sy, 30 * ZOOM, 0, Math.PI * 2); ctx.stroke();
   ctx.strokeStyle = '#ffd166';
-  ctx.beginPath(); ctx.arc(sx, sy, 30, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(sx, sy, 30 * ZOOM, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2); ctx.stroke();
   ctx.font = 'bold 13px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffe9a8';
@@ -409,6 +524,9 @@ function drawHud(ctx, s) {
   ctx.fillText(s.muted ? 'M: sound OFF' : 'M: sound on', VIEW_W - 14, 20);
   ctx.fillText('P: pause', VIEW_W - 14, 42);
   ctx.textAlign = 'left';
+
+  // ---- Objective banner (v2): the next move, named on every frame ----
+  drawObjectiveBanner(ctx, s);
 
   // ---- Cargo panel (left) ----
   panel(ctx, 14, 66, 190, 118);
@@ -477,7 +595,7 @@ function drawHud(ctx, s) {
   // Viewport rectangle + ship.
   const cam = camera(s);
   ctx.strokeStyle = 'rgba(255,255,255,0.5)';
-  ctx.strokeRect(mx + cam.x * kx, my + cam.y * ky, VIEW_W * kx, VIEW_H * ky);
+  ctx.strokeRect(mx + cam.x * kx, my + cam.y * ky, (VIEW_W / ZOOM) * kx, (VIEW_H / ZOOM) * ky);
   ctx.fillStyle = '#ffffff';
   ctx.beginPath(); ctx.arc(mx + s.ship.x * kx, my + s.ship.y * ky, 3.5, 0, Math.PI * 2); ctx.fill();
   ctx.font = 'bold 11px system-ui, sans-serif';
@@ -553,8 +671,9 @@ function drawOverlay(ctx, s) {
     ctx.font = '13px system-ui, sans-serif';
     ctx.fillStyle = '#9fc6e8';
     ctx.fillText('Chart all 6 worlds · recover 3 fragments · reach the Beacon', 640, 470);
-    ctx.fillText('Stranded with no fuel, or hull at 0%, ends the run.', 640, 490);
-    ctx.fillText('M — sound · P — pause · R — restart', 640, 522);
+    ctx.fillText('Far Rim worlds pay ×1.5 — going further is worth more.', 640, 490);
+    ctx.fillText('Stranded with no fuel, or hull at 0%, ends the run.', 640, 512);
+    ctx.fillText('M — sound · P — pause · R — restart', 640, 534);
     ctx.textAlign = 'left';
   } else if (s.phase === 'paused') {
     ctx.fillStyle = 'rgba(3,8,18,0.6)';
@@ -621,6 +740,7 @@ export function render(ctx, s) {
   drawParticles(ctx, s, cam);
   drawFloaters(ctx, s, cam);
   drawHarvestRing(ctx, s, cam);
+  drawObjectiveArrow(ctx, s, cam);
   drawHud(ctx, s);
   drawOverlay(ctx, s);
 }

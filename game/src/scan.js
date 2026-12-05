@@ -32,9 +32,9 @@ export function updateScan(s, dt) {
       if (o.kind === 'anomaly') {
         s.discoveries++;
         s.credits += o.reward;
-        addLog(s, `Scan: ${o.name} found — ${o.blurb} (+${o.reward} cr)`);
+        addLog(s, `Scan: ${o.name} found · +${o.reward} cr`);
       } else {
-        addLog(s, `Scan: beacon fragment ping near ${o.near} — fly close to collect it.`);
+        addLog(s, `Scan: fragment ping near ${o.near} — fly close!`);
       }
     }
   };
@@ -44,7 +44,7 @@ export function updateScan(s, dt) {
     s.scan.active = false;
     if (s.fragments >= 3 && !s.world.beacon.revealed) {
       s.world.beacon.revealed = true;
-      addLog(s, 'All 3 fragments sing as one — the ANCIENT BEACON wakes at the far rim!');
+      addLog(s, 'ANCIENT BEACON wakes at the far rim!');
     }
   }
 }
@@ -59,7 +59,7 @@ export function updateFragments(s) {
       s.fragments++;
       s.discoveries++;
       s.credits += 100;
-      addLog(s, `Fragment ${s.fragments}/3 recovered (+100 cr). ${3 - s.fragments} to go.`);
+      addLog(s, `Fragment ${s.fragments}/3 recovered · +100 cr`);
       s.floaters.push({ x: f.x, y: f.y - 20, text: '+100 cr', t: 0, color: '#ffd166' });
     }
   }
@@ -67,7 +67,7 @@ export function updateFragments(s) {
   // the fragments sing as one the moment the set is complete.
   if (s.fragments >= 3 && !s.world.beacon.revealed) {
     s.world.beacon.revealed = true;
-    addLog(s, 'All 3 fragments sing as one — the ANCIENT BEACON wakes at the far rim!');
+    addLog(s, 'ANCIENT BEACON wakes at the far rim!');
   }
   // Reaching the revealed Beacon ends the survey in triumph.
   if (s.world.beacon.revealed && !s.beaconFound) {
@@ -77,7 +77,7 @@ export function updateFragments(s) {
       s.beaconFound = true;
       s.discoveries++;
       s.credits += 250;
-      addLog(s, 'ANCIENT BEACON reached — first light in a thousand years. (+250 cr)');
+      addLog(s, 'ANCIENT BEACON reached · first light! +250 cr');
     }
   }
 }

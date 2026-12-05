@@ -5,7 +5,7 @@ import { newGame, solOf, addLog, FUEL_MAX } from './state.js';
 import { updateShip } from './ship.js';
 import { fireScan, updateScan, updateFragments } from './scan.js';
 import { nearestDockable, dockLabel, startHarvest, updateHarvest, updateRocks } from './harvest.js';
-import { render, hudButtons, VIEW_W, VIEW_H } from './render.js';
+import { render, hudButtons, VIEW_W, VIEW_H, ZOOM } from './render.js';
 import { newInput, bindInput } from './input.js';
 import { ensureAudio, playScan, playHarvest, playDiscovery, playThud, playClick, playWin } from './audio.js';
 import { applyShot } from './shots.js';
@@ -20,9 +20,9 @@ const input = newInput();
 bindInput(input, canvas);
 
 function screenToWorld(sx, sy, state) {
-  const camX = Math.max(0, Math.min(2400 - VIEW_W, state.ship.x - VIEW_W / 2));
-  const camY = Math.max(0, Math.min(1800 - VIEW_H, state.ship.y - VIEW_H / 2));
-  return { x: sx + camX, y: sy + camY };
+  const camX = Math.max(0, Math.min(2400 - VIEW_W / ZOOM, state.ship.x - VIEW_W / (2 * ZOOM)));
+  const camY = Math.max(0, Math.min(1800 - VIEW_H / ZOOM, state.ship.y - VIEW_H / (2 * ZOOM)));
+  return { x: sx / ZOOM + camX, y: sy / ZOOM + camY };
 }
 
 function handleClick(state) {
@@ -83,7 +83,7 @@ export function update(state, dt, inp) {
     state.phase = 'complete';
     const bonus = 400 + Math.round(state.ship.fuel) * 2;
     state.score = state.credits + bonus;
-    addLog(state, `Survey complete — bonus +${bonus} cr for fuel discipline.`);
+    addLog(state, `Survey complete! Fuel bonus +${bonus} cr.`);
     playWin();
     return;
   }
@@ -92,7 +92,7 @@ export function update(state, dt, inp) {
     state.phase = 'over';
     state.overReason = 'stranded';
     state.score = state.credits;
-    addLog(state, 'Out of fuel — the Kestrel drifts, silent.');
+    addLog(state, 'Out of fuel — adrift in the dark.');
     playThud();
   }
   if (state.ship.hull <= 0 && state.phase === 'playing') {

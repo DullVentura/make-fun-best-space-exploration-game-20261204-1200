@@ -90,6 +90,9 @@ export function buildWorld(rng) {
   }
   return {
     planets, anomalies, fragments, rocks, stars, nebulae,
+    // HELIOS PRIME, the sector's sun (v3): the belt orbits it, the map
+    // shows it, and the middle of the frame is never empty black again.
+    sun: { x: 1200, y: 900, name: 'HELIOS PRIME' },
     station: { x: 300, y: 900, name: 'WAYSTATION K-7' },
     beacon: { x: 2200, y: 1500, name: 'ANCIENT BEACON', revealed: false },
   };

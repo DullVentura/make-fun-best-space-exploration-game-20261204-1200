@@ -3,9 +3,13 @@
 // ?shot=1..4&seed=1 — the driver loads one URL per shot and waits for
 // window.__shotReady.
 //
-// v2 staging: the ship flies in OPEN SPACE (never parked on a planet
+// v3 staging: the ship flies in OPEN SPACE (never parked on a planet
 // disc), 3+ worlds in every frame, scan ring + waypoint + objective
 // banner all visible, log lines short enough to fit the panel whole.
+// Every staged world sits whole inside the frame with margin: the ship
+// positions were picked from the camera math (view 1600x900 world px),
+// so no planet is cropped at an edge and no label hides under the banner.
+// HELIOS PRIME fills the empty middle the v2 frames had.
 import { newGame, addLog } from './state.js';
 
 // Stage a mid-survey state: ship, cargo, log and charted flags filled in.
@@ -58,8 +62,11 @@ export function applyShot(s, shot) {
     // COVER — Sol 4, mid-flight between VEYR, HALCYON and KARST: the
     // Kestrel in open space, engine lit, scan ring out, waypoint set to
     // the Far Rim giant KARST. Three worlds + the objective banner.
+    // v3: ship at (1300,800) so THESSA, VEYR, HALCYON and KARST all sit
+    // whole in frame (camera math: view x 500-2100, y 350-1250) and
+    // HELIOS PRIME glows just off the ship's port side.
     stage(s, {
-      time: 187, x: 1500, y: 800, angle: 0.79, fuel: 71, thrusting: true, vx: 120, vy: 85,
+      time: 187, x: 1300, y: 800, angle: 0.57, fuel: 71, thrusting: true, vx: 120, vy: 85,
       cargo: { he3: 23, titanium: 11, xeno: 8, data: 4 }, credits: 412,
       charted: 3, fragments: 1, discoveries: 6,
       chartedPlanets: ['thessa', 'veyr', 'halcyon'], charges: { thessa: 1, veyr: 2, halcyon: 2 },

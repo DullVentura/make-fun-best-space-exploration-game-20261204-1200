@@ -77,6 +77,16 @@
       "detail": "score 2108"
     },
     {
+      "name": "station refuel restores fuel + hull for 20 cr",
+      "pass": true,
+      "detail": "fuel 100 hull 100 cr 30"
+    },
+    {
+      "name": "low-fuel warning names Waystation K-7",
+      "pass": true,
+      "detail": "⚠ LOW FUEL — Waystation K-7 900 px away · do"
+    },
+    {
       "name": "no NaN in state",
       "pass": true,
       "detail": ""

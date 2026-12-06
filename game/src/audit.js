@@ -7,6 +7,7 @@ import { update } from './main.js';
 import { autopilotInput } from './ship.js';
 import { fireScan } from './scan.js';
 import { startHarvest } from './harvest.js';
+import { lowFuelWarning } from './hud.js';
 
 const DT = 1 / 60;
 const errors = [];
@@ -113,7 +114,26 @@ export function runAudit(seed) {
   check('mission completes at the Beacon', s.phase === 'complete', `phase ${s.phase}`);
   check('final score positive', s.score > 500, `score ${s.score}`);
 
-  // 5. Sanity: no NaN anywhere, no console errors.
+  // 5. Station service + low-fuel warning (v3): the K-7 economy the HUD
+  // advertises ("refuel · repair · 20 cr") really works, and low fuel
+  // names the way out instead of failing silently.
+  {
+    const s2 = newGame(seed);
+    s2.phase = 'playing';
+    s2.ship.x = s2.world.station.x; s2.ship.y = s2.world.station.y + 90;
+    s2.ship.fuel = 40; s2.ship.hull = 60; s2.credits = 50;
+    const ok = startHarvest(s2);
+    check('station refuel restores fuel + hull for 20 cr', ok && s2.ship.fuel === 100 && s2.ship.hull === 100 && s2.credits === 30,
+      `fuel ${Math.round(s2.ship.fuel)} hull ${Math.round(s2.ship.hull)} cr ${s2.credits}`);
+    const s3 = newGame(seed);
+    s3.phase = 'playing';
+    s3.ship.fuel = 20;
+    s3.ship.x = 1200; s3.ship.y = 900; // away from K-7, so the warning must fire
+    const w = lowFuelWarning(s3);
+    check('low-fuel warning names Waystation K-7', !!w && w.text.includes('K-7'), w ? w.text.slice(0, 44) : 'none');
+  }
+
+  // 6. Sanity: no NaN anywhere, no console errors.
   const nums = [s.ship.x, s.ship.y, s.ship.vx, s.ship.vy, s.ship.fuel, s.ship.hull, s.credits, s.score];
   check('no NaN in state', nums.every((n) => Number.isFinite(n)), '');
   check('no console errors', errors.length === 0, errors.slice(0, 3).join(' | '));
